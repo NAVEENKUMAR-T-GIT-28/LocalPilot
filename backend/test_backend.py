@@ -21,14 +21,18 @@ class TestSecureFlow(unittest.TestCase):
         cls.client = TestClient(app)
 
     def setUp(self):
-        # Reset state values before each test
         state.pending_checks.clear()
+        try:
+            from firewall import approval
+            approval._pending_approvals.clear()
+        except ImportError:
+            pass
         state.active_task = None
 
     def test_health(self):
         response = self.client.get("/api/health")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok"})
+        self.assertEqual(response.json().get("status"), "ok")
 
     def test_settings(self):
         response = self.client.get("/api/settings")
@@ -59,15 +63,26 @@ class TestSecureFlow(unittest.TestCase):
         self.assertEqual(response.json(), [])
 
         # 2. Mock adding a pending check
-        future = asyncio.get_event_loop().create_future()
-        mock_check = state.PendingCheck(
+        from firewall import approval
+        import datetime
+        mock_req = approval.ApprovalRequest(
+            approval_id="test1234",
+            tool="write_file",
+            arguments={"filename": "demo.py", "content": "print(1)"},
+            status="pending",
+            created_at=datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+            future=asyncio.get_event_loop().create_future()
+        )
+        approval._pending_approvals["test1234"] = mock_req
+        
+        # Keep legacy state consistent for the test context if needed
+        state.pending_checks["test1234"] = state.PendingCheck(
             check_id="test1234",
             tool="write_file",
             arguments={"filename": "demo.py", "content": "print(1)"},
-            timestamp="2026-06-29T12:00:00Z",
-            future=future
+            timestamp=mock_req.created_at,
+            future=mock_req.future
         )
-        state.pending_checks["test1234"] = mock_check
 
         # 3. Check /api/pending again
         response = self.client.get("/api/pending")
@@ -80,8 +95,8 @@ class TestSecureFlow(unittest.TestCase):
         response = self.client.post("/api/decide/test1234", json=decide_payload)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"check_id": "test1234", "decision": "allow"})
-        self.assertTrue(future.done())
-        self.assertEqual(future.result(), ("allow", "Looks good"))
+        self.assertTrue(mock_req.future.done())
+        self.assertEqual(mock_req.future.result(), ("allow", "Looks good"))
 
 if __name__ == "__main__":
     unittest.main()

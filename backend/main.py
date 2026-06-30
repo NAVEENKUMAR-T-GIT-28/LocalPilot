@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import config
 import ws
-from routers import approvals, chat, files, logs, rules, settings
+from routers import approvals, chat, health, logs, rules, settings, workspace
 
 app = FastAPI(title="SecureFlow", version="1.0.0")
 
@@ -25,10 +25,11 @@ app.add_middleware(
 
 app.include_router(chat.router)
 app.include_router(approvals.router)
-app.include_router(files.router)
+app.include_router(workspace.router)
 app.include_router(settings.router)
 app.include_router(rules.router)
 app.include_router(logs.router)
+app.include_router(health.router)
 
 
 @app.on_event("startup")
@@ -46,8 +47,4 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.receive_text()
     except WebSocketDisconnect:
         ws.disconnect(websocket)
-
-
-@app.get("/api/health")
-async def health():
-    return {"status": "ok"}
+

@@ -1,25 +1,17 @@
 """
-SecureFlow's approval gate — the one and only path to modifying the
-workspace.
+SecureFlow's legacy approval gate (v1 compatibility wrapper).
 
-require_approval(tool, arguments) looks up the tool's current rule:
-  - "allow"   -> returns immediately, logged.
-  - "block"   -> returns immediately, logged, caller must not act.
-  - "pending" -> creates an asyncio.Future, registers it in
-                 state.pending_checks, pushes a WebSocket update so the
-                 frontend's Approval Center shows it right away, then
-                 awaits the Future. POST /api/decide/{check_id} resolves
-                 that Future directly — no polling on either side.
+This module is retained so that existing routers and websocket code
+don't break. It delegates all real approval and audit logic to the
+new Firewall module.
 """
 
-import asyncio
-import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
 
+import firewall
+from firewall import approval, audit
 import state
 import ws
-from firewall import audit, rules
 
 
 @dataclass
@@ -28,56 +20,70 @@ class Decision:
     reason: str = ""
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat() + "Z"
-
-
-def _make_check_id() -> str:
-    return uuid.uuid4().hex[:8]
-
-
 async def require_approval(tool: str, arguments: dict) -> Decision:
-    rule = rules.get_rule(tool)
-    check_id = _make_check_id()
+    """
+    Legacy entry point. Uses the new firewall.check() and manages
+    the legacy state.pending_checks for WebSocket broadcasting.
+    """
+    result = firewall.check(tool, arguments)
 
-    if rule == "allow":
-        audit.log_check(check_id, tool, arguments, "allow")
-        return Decision(allowed=True)
+    if not result.requires_approval:
+        return Decision(allowed=result.allowed, reason=result.reason or "")
 
-    if rule == "block":
-        reason = f"{tool} is blocked by current tool rules"
-        audit.log_check(check_id, tool, arguments, "block", reason)
-        return Decision(allowed=False, reason=reason)
+    # Result requires human approval.
+    # Get the underlying ApprovalRequest created by check().
+    req = approval.get(result.approval_id)
+    if not req:
+        # Fallback if somehow missing
+        return Decision(allowed=False, reason="Approval request not found")
 
-    # rule == "pending" -> hold for a human decision
-    future: asyncio.Future = asyncio.get_event_loop().create_future()
-
+    # Add to legacy state.pending_checks for UI broadcasting
     pending = state.PendingCheck(
-        check_id=check_id,
+        check_id=req.approval_id,
         tool=tool,
         arguments=arguments,
-        timestamp=_now(),
-        future=future,
+        timestamp=req.created_at,
+        future=req.future,
     )
-    state.pending_checks[check_id] = pending
-    audit.log_check(check_id, tool, arguments, "pending")
-    await ws.broadcast("pending_updated", state.get_pending_list())
+    state.pending_checks[req.approval_id] = pending
+    # Legacy frontend compatibility
+    await ws.broadcast_event("pending_updated", state.get_pending_list())
+    
+    # Modern frontend event
+    await ws.broadcast_event("approval_created", {
+        "check_id": req.approval_id,
+        "tool": tool,
+        "arguments": arguments,
+    })
 
-    decision_str, reason = await future  # resolved by routers/approvals.py
+    # Wait for the future to resolve
+    decision_str, reason = await firewall.wait_for_approval(req.approval_id)
 
-    audit.update_check(check_id, decision_str, reason)
-    state.pending_checks.pop(check_id, None)
-    await ws.broadcast("pending_updated", state.get_pending_list())
+    # Legacy: audit update and pop from state (approval.resolve handles its own popping)
+    audit.update_check(req.approval_id, decision_str, reason)
+    state.pending_checks.pop(req.approval_id, None)
+    await ws.broadcast_event("pending_updated", state.get_pending_list())
+    
+    await ws.broadcast_event("approval_resolved", {
+        "check_id": req.approval_id,
+        "decision": decision_str,
+        "reason": reason,
+    })
 
     return Decision(allowed=(decision_str == "allow"), reason=reason)
 
 
 def resolve_pending(check_id: str, decision: str, reason: str = "") -> bool:
-    """Called by the /api/decide/{check_id} HTTP handler. Returns False if
-    the check_id doesn't exist (already resolved, or never existed)."""
+    """Called by the /api/decide/{check_id} HTTP handler."""
+    # 1. Resolve in the new system (which also sets the future)
+    resolved_in_new = approval.resolve(check_id, decision, reason)
+    
+    # 2. Keep the legacy state consistent (if someone injected a mock here directly)
     pending = state.pending_checks.get(check_id)
-    if pending is None:
-        return False
-    if not pending.future.done():
-        pending.future.set_result((decision, reason))
-    return True
+    if pending:
+        if not pending.future.done():
+            pending.future.set_result((decision, reason))
+        state.pending_checks.pop(check_id, None)
+        return True
+        
+    return resolved_in_new

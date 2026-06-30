@@ -1,39 +1,76 @@
 """
 Ollama implementation of LLMProvider. Talks to a local Ollama server over
-its REST API. base_url and model are read from current settings at call
-time (passed in by registry.get_provider()) so changing them in the
-Settings tab takes effect on the very next request — no restart needed.
+its REST API. base_url, model, temperature and timeout are read from current
+settings at call time.
 """
 
 import httpx
 
 from llm.base import LLMProvider
 
-# Local Ollama can be slow on bigger models / longer generations; give it
-# room rather than timing out mid-generation.
-REQUEST_TIMEOUT = 180.0
-
 
 class OllamaProvider(LLMProvider):
-    def __init__(self, base_url: str, model: str):
+    def __init__(self, base_url: str, model: str, temperature: float, timeout: float):
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.temperature = temperature
+        self.timeout = timeout
+
+    @classmethod
+    def from_settings(cls, settings: dict) -> "OllamaProvider":
+        return cls(
+            base_url=settings.get("ollama_url", "http://127.0.0.1:11434"),
+            model=settings.get("llm_model", "qwen2.5-coder:7b"),
+            temperature=float(settings.get("llm_temperature", 0.0)),
+            timeout=float(settings.get("llm_timeout", 180.0))
+        )
 
     async def chat(self, messages: list[dict], json_mode: bool = False) -> str:
         payload = {
             "model": self.model,
             "messages": messages,
             "stream": False,
+            "options": {
+                "temperature": self.temperature
+            }
         }
         if json_mode:
             payload["format"] = "json"
 
-        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
             resp = await client.post(f"{self.base_url}/api/chat", json=payload)
             resp.raise_for_status()
             data = resp.json()
 
         return data.get("message", {}).get("content", "") or ""
+
+    async def generate(self, prompt: str) -> str:
+        payload = {
+            "model": self.model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {
+                "temperature": self.temperature
+            }
+        }
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            resp = await client.post(f"{self.base_url}/api/generate", json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+            
+        return data.get("response", "") or ""
+
+    async def stream(self, messages: list[dict]):
+        raise NotImplementedError("Streaming not yet implemented for OllamaProvider")
+
+    def supports_tools(self) -> bool:
+        return True
+
+    def supports_json(self) -> bool:
+        return True
+
+    def supports_vision(self) -> bool:
+        return False
 
     async def list_models(self) -> list[str]:
         async with httpx.AsyncClient(timeout=10.0) as client:

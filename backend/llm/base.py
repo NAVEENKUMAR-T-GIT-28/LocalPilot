@@ -1,28 +1,52 @@
 """
-The entire surface area the agent orchestrator is allowed to depend on for
-talking to an LLM. Adding a new provider (Anthropic, OpenAI, Gemini) later
-means writing one new class that implements this interface and registering
-it in registry.py — orchestrator.py never imports a concrete provider.
+The common interface for all LLM providers (Ollama, OpenAI, Anthropic, etc.).
 """
 
 from abc import ABC, abstractmethod
 
 
 class LLMProvider(ABC):
+    
+    @classmethod
+    @abstractmethod
+    def from_settings(cls, settings: dict) -> "LLMProvider":
+        """Instantiate a provider from the global settings dict."""
+        raise NotImplementedError
+
     @abstractmethod
     async def chat(self, messages: list[dict], json_mode: bool = False) -> str:
         """
         Single-turn completion. `messages` is a standard list of
         {"role": "system"|"user"|"assistant", "content": str} dicts.
-
-        If json_mode is True, the provider should ask the underlying model
-        to constrain its output to valid JSON (Ollama: format="json").
-        Callers are still responsible for parsing/validating the result.
         """
         raise NotImplementedError
 
     @abstractmethod
+    async def generate(self, prompt: str) -> str:
+        """Generate a single completion from a raw prompt string."""
+        raise NotImplementedError
+        
+    @abstractmethod
+    async def stream(self, messages: list[dict]):
+        """Placeholder for streaming support."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def supports_tools(self) -> bool:
+        """Does this provider support native tool calling?"""
+        raise NotImplementedError
+        
+    @abstractmethod
+    def supports_json(self) -> bool:
+        """Does this provider support native JSON constrained output?"""
+        raise NotImplementedError
+        
+    @abstractmethod
+    def supports_vision(self) -> bool:
+        """Does this provider support image inputs?"""
+        raise NotImplementedError
+
+    @abstractmethod
     async def list_models(self) -> list[str]:
-        """Returns available model names, for populating the Settings
-        model dropdown in the frontend."""
+        """Returns available model names, for populating settings dropdowns."""
         raise NotImplementedError

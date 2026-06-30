@@ -15,7 +15,7 @@ class RulesUpdate(BaseModel):
     write_file: str | None = None
     delete_file: str | None = None
     list_files: str | None = None
-    search_files: str | None = None
+    search: str | None = None
 
 
 @router.get("")
