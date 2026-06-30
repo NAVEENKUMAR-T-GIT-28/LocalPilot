@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  SecureFlow color system.
+  Values are space-separated RGB channels so Tailwind's <alpha-value>
+  modifier (e.g. bg-accent/20) works through the CSS variables.
+*/
+@layer base {
+  :root,
+  .light {
+    --bg: 248 250 252; /* #F8FAFC */
+    --surface: 255 255 255; /* #FFFFFF */
+    --elevated: 241 245 249; /* #F1F5F9 */
+    --hover: 226 232 240; /* #E2E8F0 */
+    --border: 226 232 240; /* #E2E8F0 */
+    --accent: 37 99 235; /* #2563EB */
+    --success: 22 163 74; /* #16A34A */
+    --warning: 217 119 6; /* #D97706 */
+    --danger: 220 38 38; /* #DC2626 */
+    --text-primary: 15 23 42; /* #0F172A */
+    --text-secondary: 71 85 105; /* #475569 */
+    --text-muted: 148 163 184; /* #94A3B8 */
+    --editor-theme: 0; /* light Monaco */
+  }
+
+  .dark {
+    --bg: 13 15 18; /* #0D0F12 */
+    --surface: 20 23 32; /* #141720 */
+    --elevated: 28 32 48; /* #1C2030 */
+    --hover: 37 42 58; /* #252A3A */
+    --border: 37 42 58; /* #252A3A */
+    --accent: 79 142 247; /* #4F8EF7 */
+    --success: 34 197 94; /* #22C55E */
+    --warning: 245 158 11; /* #F59E0B */
+    --danger: 239 68 68; /* #EF4444 */
+    --text-primary: 226 232 240; /* #E2E8F0 */
+    --text-secondary: 100 116 139; /* #64748B */
+    --text-muted: 71 85 105; /* #334155 */
+    --editor-theme: 1; /* dark Monaco */
+  }
+
+  * {
+    border-color: rgb(var(--border));
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: rgb(var(--bg));
+    color: rgb(var(--text-primary));
+    font-family: "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer utilities {
+  /* Custom scrollbars tuned to the theme tokens. */
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--hover)) transparent;
+  }
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--hover));
+    border-radius: 9999px;
+  }
+}
