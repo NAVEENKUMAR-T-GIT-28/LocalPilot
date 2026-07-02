@@ -7,7 +7,7 @@ import {
   ChevronRight,
 } from "lucide-react"
 import { useStore } from "../../store/useStore"
-import { api } from "../../lib/api"
+import { auditService } from "../../services/auditService"
 import { Card, Button, ErrorBanner } from "../ui/Primitives"
 import { Badge, decisionTone } from "../ui/Badge"
 import { EmptyState } from "../ui/EmptyState"
@@ -57,8 +57,8 @@ export function AuditLog({ bootLoading }) {
     setError(null)
     setClearing(true)
     try {
-      await api.clearLogs()
-      const fresh = await api.getLogs()
+      await auditService.clearLogs()
+      const fresh = await auditService.getLogs()
       setLogs(fresh)
       setPage(1)
     } catch (err) {
@@ -133,7 +133,7 @@ export function AuditLog({ bootLoading }) {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <EmptyState icon={ScrollText} message={logs.length === 0 ? "No audit entries." : "No matching entries."} />
+          <EmptyState icon={ScrollText} message={logs.length === 0 ? "No security events have been recorded. Events will appear here as the agent performs actions." : "No audit entries matched your search criteria."} />
         ) : (
           <ul className="divide-y divide-line">
             {pageItems.map((log, i) => (

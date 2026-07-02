@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Shield, Info } from "lucide-react"
-import { api } from "../../lib/api"
+import { rulesService } from "../../services/rulesService"
+import { useStore } from "../../store/useStore"
 import { Card, ErrorBanner, SectionLabel } from "../ui/Primitives"
 import { PageHeader } from "../ui/PageHeader"
 import { Skeleton } from "../ui/Skeleton"
@@ -13,7 +14,7 @@ const TOOLS = [
   { key: "write_file", description: "Create or modify files" },
   { key: "delete_file", description: "Delete files or directories" },
   { key: "list_files", description: "List directory contents" },
-  { key: "search_files", description: "Search files in workspace" },
+  { key: "search", description: "Search files in workspace" },
 ]
 
 const MODES = [
@@ -30,7 +31,7 @@ export function FirewallRules() {
 
   useEffect(() => {
     let cancelled = false
-    api
+    rulesService
       .getRules()
       .then((data) => {
         if (!cancelled) setRules(data || {})
@@ -51,9 +52,10 @@ export function FirewallRules() {
     setError(null)
     setSavingKey(tool)
     try {
-      const updated = await api.updateRules({ [tool]: mode })
+      const updated = await rulesService.updateRules({ [tool]: mode })
       // Only reflect the backend's confirmed state.
       setRules(updated)
+      useStore.getState().addToast(`Rule updated for ${tool}`, "success")
     } catch (err) {
       setError(err.message)
     } finally {

@@ -27,6 +27,7 @@ export function Dashboard({ bootLoading }) {
   const pending = useStore((s) => s.pending)
   const logs = useStore((s) => s.logs)
   const connection = useStore((s) => s.connection)
+  const health = useStore((s) => s.health)
 
   const maxSteps = settings?.max_steps_per_task
   const loadingSettings = bootLoading?.settings
@@ -179,6 +180,11 @@ export function Dashboard({ bootLoading }) {
           <div className="space-y-3 text-sm">
             <StatusRow icon={Plug} label="Connection">
               <ConnectionDot status={connection} />
+            </StatusRow>
+            <StatusRow icon={Activity} label="API Status">
+              <span className="font-mono text-xs text-text-secondary">
+                {health?.status || "—"} ({health?.version || "v2"})
+              </span>
             </StatusRow>
             <StatusRow icon={GitBranch} label="Provider">
               <span className="font-mono text-xs text-text-secondary">

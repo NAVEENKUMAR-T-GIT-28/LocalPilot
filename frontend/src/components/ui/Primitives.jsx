@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react"
+import { AlertCircle, Loader2 } from "lucide-react"
 import { cx } from "../../lib/utils"
 
 // A surface card used across pages.
@@ -66,6 +66,8 @@ export function Button({
   className,
   children,
   icon: Icon,
+  loading,
+  disabled,
   ...rest
 }) {
   return (
@@ -75,9 +77,15 @@ export function Button({
         BTN[variant] || BTN.primary,
         className
       )}
+      disabled={disabled || loading}
+      aria-disabled={disabled || loading}
       {...rest}
     >
-      {Icon ? <Icon className="h-4 w-4" /> : null}
+      {loading ? (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      ) : Icon ? (
+        <Icon className="h-4 w-4" />
+      ) : null}
       {children}
     </button>
   )

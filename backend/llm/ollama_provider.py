@@ -20,7 +20,7 @@ class OllamaProvider(LLMProvider):
     def from_settings(cls, settings: dict) -> "OllamaProvider":
         return cls(
             base_url=settings.get("ollama_url", "http://127.0.0.1:11434"),
-            model=settings.get("llm_model", "qwen2.5-coder:7b"),
+            model=settings.get("llm_model", "qwen2.5:7b"),
             temperature=float(settings.get("llm_temperature", 0.0)),
             timeout=float(settings.get("llm_timeout", 180.0))
         )
@@ -39,6 +39,12 @@ class OllamaProvider(LLMProvider):
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             resp = await client.post(f"{self.base_url}/api/chat", json=payload)
+            if resp.status_code == 404:
+                raise RuntimeError(
+                    f"Ollama returned 404 for model '{self.model}'. "
+                    "Run `ollama list` to see installed models and update the "
+                    "model name in Settings."
+                )
             resp.raise_for_status()
             data = resp.json()
 

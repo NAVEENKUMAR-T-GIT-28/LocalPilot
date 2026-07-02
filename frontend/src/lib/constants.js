@@ -1,0 +1,48 @@
+export const API_ROUTES = {
+  SETTINGS: "/settings",
+  MODELS: "/settings/models",
+  RULES: "/rules",
+  PENDING: "/pending",
+  DECIDE: (checkId) => `/decide/${checkId}`,
+  LOGS: "/logs",
+  FILES: "/files",
+  FILE_CONTENT: (path) => `/files/content?path=${encodeURIComponent(path)}`,
+  WORKSPACE_SEARCH: "/workspace/search",
+  CHAT_TASK: "/chat/task",
+  CHAT_STOP: (taskId) => `/chat/stop/${taskId}`,
+  CHAT_MESSAGE: "/chat/message",
+  HEALTH: "/health",
+}
+
+export const WS_EVENTS = {
+  CONNECTION_STATUS: "connection_status",
+  STEP: "step",
+  PENDING_UPDATED: "pending_updated",
+  FILES_UPDATED: "files_updated",
+  WORKSPACE_UPDATED: "workspace_updated",
+  FILE_CHANGED: "file_changed",
+  FILE_DELETED: "file_deleted",
+  APPROVAL_CREATED: "approval_created",
+  APPROVAL_RESOLVED: "approval_resolved",
+  LOGS_UPDATED: "logs_updated",
+  TASK_STATUS: "task_status",
+  TASK_STARTED: "task_started",
+  TASK_COMPLETED: "task_completed",
+  TASK_FAILED: "task_failed",
+  TASK_CANCELLED: "task_cancelled",
+  PLANNER_DECISION: "planner_decision",
+  CONVERSATION_UPDATED: "conversation_updated",
+  TOOL_STARTED: "tool_started",
+  TOOL_FINISHED: "tool_finished",
+}
+
+export const MESSAGE_TYPES = {
+  USER: "user",
+  ASSISTANT: "assistant",
+  PLANNER: "planner",
+  TOOL: "tool",
+  PROGRESS: "progress",
+  APPROVAL: "approval",
+  ERROR: "error",
+  SYSTEM: "system",
+}

@@ -2,8 +2,9 @@
 // The backend is the single source of truth — these helpers never invent
 // or transform data, they just move it.
 
-export const API_BASE = "http://localhost:8000/api"
-export const WS_URL = "ws://localhost:8000/ws"
+const host = window.location.hostname
+export const API_BASE = `http://${host}:8000/api`
+export const WS_URL = `ws://${host}:8000/ws`
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -49,11 +50,11 @@ export const api = {
   clearLogs: () => request("/logs", { method: "DELETE" }),
 
   // Files
-  getFiles: () => request("/files"),
+  getFiles: () => request("/workspace/tree"),
   getFileContent: (path) =>
-    request(`/files/content?path=${encodeURIComponent(path)}`),
+    request(`/workspace/content?path=${encodeURIComponent(path)}`),
 
-  // Chat / agent task
+  // Chat / agent task (Legacy v1)
   startTask: (requestText) =>
     request("/chat/task", {
       method: "POST",
@@ -61,4 +62,21 @@ export const api = {
     }),
   stopTask: (taskId) =>
     request(`/chat/stop/${taskId}`, { method: "POST" }),
+    
+  // Chat (v2)
+  sendMessage: (conversationId, messageText) =>
+    request("/chat/message", {
+      method: "POST",
+      body: JSON.stringify({ conversation_id: conversationId, message: messageText }),
+    }),
+    
+  // Search workspace (v2)
+  searchWorkspace: (query) =>
+    request("/workspace/search", {
+      method: "POST",
+      body: JSON.stringify({ query }),
+    }),
+    
+  // Health
+  getHealth: () => request("/health"),
 }

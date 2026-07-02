@@ -44,8 +44,7 @@ async def _run_and_broadcast(task_id: str, user_request: str) -> None:
             await ws.broadcast_event("step", record)
             if record.get("filename") and record.get("decision") in ("allow",):
                 import workspace
-                tree = workspace.list_tree()
-                await ws.broadcast_event("files_updated", tree)
+                tree = workspace.list_files()
                 await ws.broadcast_event("workspace_updated", {"tree": tree})
             if record.get("done"):
                 state.active_task.status = "done"

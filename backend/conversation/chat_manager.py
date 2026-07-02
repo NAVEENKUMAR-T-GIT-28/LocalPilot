@@ -136,6 +136,8 @@ async def handle_message(
     
     asyncio.create_task(ws.broadcast_event("conversation_updated", {
         "conversation_id": conv.id,
+        "messages": [m.to_dict() for m in conv.messages],
+        "updated_at": conv.updated_at,
     }))
 
     return conv, decision

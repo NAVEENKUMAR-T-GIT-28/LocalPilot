@@ -35,5 +35,11 @@ async def decide(check_id: str, body: DecisionRequest):
         "decision": body.decision,
         "reason": body.reason or ""
     }))
+    
+    from firewall import audit
+    audit.update_check(check_id, body.decision, body.reason or "")
+    
+    asyncio.create_task(ws.broadcast_event("pending_updated", approval.list_pending()))
+    asyncio.create_task(ws.broadcast_event("logs_updated", {}))
 
     return {"check_id": check_id, "decision": body.decision}

@@ -120,6 +120,7 @@ class WriteFileTool:
                 "tool": "write_file",
                 "arguments": arguments,
             }))
+            asyncio.create_task(ws.broadcast_event("pending_updated", firewall.approval.list_pending()))
             # Tool blocks here waiting for the human decision
             decision, reason = await firewall.wait_for_approval(fw_res.approval_id)
             if decision != "allow":
@@ -186,6 +187,8 @@ class DeleteFileTool:
                 "tool": "delete_file",
                 "arguments": arguments,
             }))
+            asyncio.create_task(ws.broadcast_event("pending_updated", firewall.approval.list_pending()))
+            # Tool blocks here waiting for the human decision
             decision, reason = await firewall.wait_for_approval(fw_res.approval_id)
             if decision != "allow":
                 return ToolResult(

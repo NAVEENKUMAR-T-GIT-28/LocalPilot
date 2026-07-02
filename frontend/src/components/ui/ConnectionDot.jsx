@@ -10,7 +10,7 @@ const CONFIG = {
 export function ConnectionDot({ status, showLabel = true, className }) {
   const cfg = CONFIG[status] || CONFIG.disconnected
   return (
-    <span className={cx("inline-flex items-center gap-2", className)}>
+    <span role="status" aria-live="polite" className={cx("inline-flex items-center gap-2", className)}>
       <span className="relative flex h-2 w-2">
         {cfg.pulse ? (
           <span

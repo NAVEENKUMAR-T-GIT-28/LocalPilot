@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Settings as SettingsIcon, RefreshCw, Save, Check } from "lucide-react"
 import { useStore } from "../../store/useStore"
-import { api } from "../../lib/api"
+import { settingsService } from "../../services/settingsService"
 import { Card, Button, ErrorBanner } from "../ui/Primitives"
 import { EmptyState } from "../ui/EmptyState"
 import { PageHeader } from "../ui/PageHeader"
@@ -39,8 +39,6 @@ export function Settings({ bootLoading }) {
   const [modelsError, setModelsError] = useState(null)
   const [loadingModels, setLoadingModels] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-
   // Initialise the form from the store whenever settings load/change.
   useEffect(() => {
     const next = {}
@@ -52,7 +50,7 @@ export function Settings({ bootLoading }) {
     setModelsError(null)
     setLoadingModels(true)
     try {
-      const res = await api.getModels()
+      const res = await settingsService.getModels()
       setAvailableModels(res?.models ?? [])
     } catch (err) {
       setModelsError(err.message)
@@ -68,7 +66,6 @@ export function Settings({ bootLoading }) {
 
   const update = (key, value) => {
     setForm((f) => ({ ...f, [key]: value }))
-    setSaved(false)
   }
 
   const save = async () => {
@@ -81,9 +78,9 @@ export function Settings({ bootLoading }) {
         if (k === "max_steps_per_task") v = v === "" ? undefined : Number(v)
         if (v !== undefined && v !== "") payload[k] = v
       }
-      const updated = await api.updateSettings(payload)
+      const updated = await settingsService.updateSettings(payload)
       setSettings(updated)
-      setSaved(true)
+      useStore.getState().addToast("Settings saved successfully", "success")
     } catch (err) {
       setError(err.message)
     } finally {
@@ -100,8 +97,8 @@ export function Settings({ bootLoading }) {
         title="Settings"
         subtitle="Configure system preferences and workspace"
         actions={
-          <Button variant="primary" icon={saved ? Check : Save} onClick={save} disabled={saving || loading}>
-            {saving ? "Saving…" : saved ? "Saved" : "Save Changes"}
+          <Button variant="primary" icon={Save} onClick={save} disabled={loading} loading={saving}>
+            Save Changes
           </Button>
         }
       />

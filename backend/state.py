@@ -160,12 +160,15 @@ class ConnectionManager:
 
     def __init__(self) -> None:
         self.connections: set = set()
+        self.locks: dict = {}
 
     def add(self, ws) -> None:
         self.connections.add(ws)
+        self.locks[ws] = asyncio.Lock()
 
     def remove(self, ws) -> None:
         self.connections.discard(ws)
+        self.locks.pop(ws, None)
 
 
 class ApprovalManager:

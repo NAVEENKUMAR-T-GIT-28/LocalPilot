@@ -19,6 +19,7 @@ export const useStore = create((set, get) => ({
   sidebarExpanded: true,
 
   setActiveTab: (activeTab) => set({ activeTab }),
+  setSidebarExpanded: (val) => set({ sidebarExpanded: val }),
   toggleSidebar: () => set((s) => ({ sidebarExpanded: !s.sidebarExpanded })),
   setTheme: (theme) => {
     try {
@@ -54,12 +55,19 @@ export const useStore = create((set, get) => ({
   files: { tree: [], content: null, selectedPath: null },
   setFilesTree: (tree) =>
     set((s) => ({ files: { ...s.files, tree: Array.isArray(tree) ? tree : [] } })),
+  setFilesSelectedPath: (selectedPath) =>
+    set((s) => ({ files: { ...s.files, selectedPath } })),
   setFileContent: (selectedPath, content) =>
     set((s) => ({ files: { ...s.files, selectedPath, content } })),
 
   // ── Logs ──────────────────────────────────────────────
   logs: [],
   setLogs: (logs) => set({ logs: Array.isArray(logs) ? logs : [] }),
+  addLog: (log) => set((s) => ({ logs: [...s.logs, log] })),
+  
+  // ── Health ────────────────────────────────────────────
+  health: null,
+  setHealth: (health) => set({ health }),
 
   // ── Settings / models ─────────────────────────────────
   settings: {},
@@ -67,4 +75,54 @@ export const useStore = create((set, get) => ({
   availableModels: [],
   setAvailableModels: (availableModels) =>
     set({ availableModels: Array.isArray(availableModels) ? availableModels : [] }),
+    
+  // ── Conversations (v2 chat) ───────────────────────────
+  conversations: {},
+  activeConversationId: null,
+  setActiveConversationId: (id) => set({ activeConversationId: id }),
+  updateConversation: (payload) => 
+    set((s) => ({
+      conversations: {
+        ...s.conversations,
+        [payload.conversation_id]: {
+          ...(s.conversations[payload.conversation_id] || {}),
+          ...payload
+        }
+      }
+    })),
+    
+  // ── Live Execution Events (Phase 3B) ──────────────────
+  liveEvents: {}, // key: conversation_id, value: array of execution events
+  addLiveEvent: (conversationId, event) =>
+    set((s) => {
+      const prev = s.liveEvents[conversationId] || []
+      return {
+        liveEvents: {
+          ...s.liveEvents,
+          [conversationId]: [...prev, event],
+        },
+      }
+    }),
+  updateLiveEvent: (conversationId, eventId, partialUpdate) =>
+    set((s) => {
+      const events = s.liveEvents[conversationId] || []
+      return {
+        liveEvents: {
+          ...s.liveEvents,
+          [conversationId]: events.map((e) =>
+            e.id === eventId ? { ...e, ...partialUpdate } : e
+          ),
+        },
+      }
+    }),
+    
+  // ── Toasts (Phase 5) ──────────────────────────────────
+  toasts: [],
+  addToast: (message, variant = "info") =>
+    set((s) => {
+      const id = Date.now().toString() + Math.random().toString(36).slice(2)
+      return { toasts: [...s.toasts, { id, message, variant }] }
+    }),
+  removeToast: (id) =>
+    set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }))

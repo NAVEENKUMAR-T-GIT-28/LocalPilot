@@ -1,12 +1,9 @@
-import { Shield, Sun, Moon, Cpu, FolderGit2 } from "lucide-react"
+import { Shield, Sun, Moon, Cpu, FolderGit2, Search } from "lucide-react"
 import { useStore } from "../../store/useStore"
 import { ConnectionDot } from "../ui/ConnectionDot"
 import { cx } from "../../lib/utils"
 
-// Fixed top bar: brand + workspace + model + connection + theme toggle.
-// Workspace and model come straight from store.settings; connection from
-// store.connection. Missing values render an em dash, never a fake value.
-export function Header() {
+export function Header({ onSearch }) {
   const settings = useStore((s) => s.settings)
   const connection = useStore((s) => s.connection)
   const theme = useStore((s) => s.theme)
@@ -24,6 +21,19 @@ export function Header() {
         <span className="text-sm font-semibold tracking-wide text-text-primary">
           SecureFlow
         </span>
+      </div>
+
+      <div className="hidden md:flex flex-1 max-w-xs mx-6">
+        <button
+          onClick={onSearch}
+          className="flex w-full items-center gap-2 rounded-lg border border-line bg-bg px-3 py-1.5 text-xs text-text-muted hover:border-accent/50 hover:text-text-primary transition-colors"
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span className="flex-1 text-left">Search workspace...</span>
+          <kbd className="hidden sm:flex items-center gap-0.5 text-[10px] bg-elevated border border-line rounded px-1 py-0.5">
+            <span>⌘</span><span>K</span>
+          </kbd>
+        </button>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">

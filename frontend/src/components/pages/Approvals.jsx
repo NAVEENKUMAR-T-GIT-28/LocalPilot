@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ShieldCheck, Check, X, FileEdit, Trash2, FilePlus, Clock } from "lucide-react"
 import { useStore } from "../../store/useStore"
-import { api } from "../../lib/api"
+import { approvalService } from "../../services/approvalService"
 import { Card, Button, ErrorBanner } from "../ui/Primitives"
 import { Badge, decisionTone } from "../ui/Badge"
 import { EmptyState } from "../ui/EmptyState"
@@ -40,9 +40,10 @@ export function Approvals() {
     setError(null)
     setBusyId(checkId + decision)
     try {
-      await api.decide(checkId, decision)
+      await approvalService.decide(checkId, decision)
       // The card is removed when the backend broadcasts pending_updated,
       // never optimistically.
+      useStore.getState().addToast(`Action ${decision === "allow" ? "approved" : "rejected"}`, decision === "allow" ? "success" : "info")
     } catch (err) {
       setError(err.message)
     } finally {
@@ -85,7 +86,7 @@ export function Approvals() {
 
       {tab === "pending" ? (
         pending.length === 0 ? (
-          <EmptyState icon={ShieldCheck} message="No approvals pending." />
+          <EmptyState icon={ShieldCheck} message="No approvals are waiting for review. When the AI agent requests a destructive operation, it will appear here." />
         ) : (
           <div className="space-y-4">
             {pending.map((item) => {

@@ -19,7 +19,7 @@ export function Sidebar() {
     <aside
       className={cx(
         "flex shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200",
-        expanded ? "w-52" : "w-16"
+        expanded ? "w-52" : "w-14"
       )}
     >
       <nav className="flex-1 space-y-1 p-2.5">

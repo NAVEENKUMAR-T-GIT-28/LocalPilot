@@ -1,160 +1,74 @@
-# SecureFlow
+# SecureFlow — Local-First AI Coding Assistant
 
-A lightweight, local, human-in-the-loop AI coding assistant.
+SecureFlow is a modern, privacy-focused AI coding assistant designed for local environments. It combines a professional IDE-like interface with a transparent, human-in-the-loop agent execution model. The system enforces strict firewall rules for all file operations, ensuring the AI never modifies your workspace without explicit consent.
 
-SecureFlow takes a coding task, works through a project **one file at a
-time**, and routes every file write through a human approval step before
-anything touches disk. Everything — model choice, agent behavior, tool
-permissions — is configured from the React frontend. No `.env` editing, no
-backend redeploys.
+## Architecture
 
-This is a portfolio-scale project: one backend process, one frontend, no
-database, no message queue, no multi-agent orchestration. The interesting
-part is the **approval gate**, not the agent's cleverness.
+SecureFlow consists of a lightweight Python FastAPI backend and a React (Vite) frontend.
 
----
+- **Backend (`/backend`)**: Handles local file system access, executes agent workflows using LangGraph and Ollama, and manages WebSocket connections for real-time telemetry.
+- **Frontend (`/frontend`)**: A modern React application that renders the conversation timeline, execution state, file explorer, and Monaco editor. It connects to the backend via standard REST for operations and WebSocket for live execution updates.
 
-## What it is NOT
+### High-Level Flow
+1. **User Request**: User sends a prompt in the chat.
+2. **Agent Planning**: The LangGraph agent running on the backend creates an execution plan.
+3. **Execution & Telemetry**: As the agent thinks and acts, real-time events (`planner_decision`, `tool_started`, `tool_finished`) are streamed to the frontend via WebSocket, rendering visually rich "Execution Cards" in the conversation history.
+4. **Human-in-the-Loop Approval**: If the agent attempts a protected action (like `write_file`), the backend blocks the execution, queues a `PendingApproval`, and notifies the frontend. The agent pauses until the user approves or rejects the action via the UI.
 
-To keep scope honest, this project deliberately excludes:
+## Features
 
-- Multi-agent systems or agent-to-agent communication
-- Distributed architecture, event buses, or workflow engines
-- A task graph / planner with branching or parallel execution
-- Kubernetes, microservices, or any deployment topology beyond "run two
-  processes on your laptop"
-- A database (state is a single JSON file)
-- Cloud LLM calls by default (Ollama only in v1 — see "LLM Providers")
+- **Local-First Execution**: Works entirely on your local machine. No code leaves your device.
+- **Transparent AI Workflow**: The conversation timeline visualizes every step the agent takes, including planning thoughts and tool executions.
+- **Strict Security Firewall**: Configurable rules (`Allow`, `Block`, `Pending`) for destructive file operations.
+- **Live File Explorer & Monaco Editor**: Browse your workspace and view file contents directly in the app.
+- **Real-Time Telemetry**: WebSocket-driven dashboard showing system health, active task status, and audit logs.
+- **Command Palette**: Global search (Cmd+K) across your entire workspace.
 
-If you came here looking for an Antigravity/OpenHands clone, this is the
-simpler cousin: one agent, one file at a time, fully inspectable.
+## Technology Stack
 
----
+- **Frontend**: React 18, Vite, Tailwind CSS, Zustand, Monaco Editor, Lucide Icons.
+- **Backend**: Python 3.10+, FastAPI, LangGraph, Ollama, Uvicorn.
+- **Communication**: REST APIs + WebSockets.
 
-## Architecture at a glance
+## Installation & Development
 
-```
-┌─────────────────────┐        HTTP + WebSocket           ┌───────────────────────┐
-│   React Frontend    │ ◄─────────────────────────────►   │   FastAPI Backend     │
-│                     │                                   │                       │
-│  Chat               │                                   │  Agent Orchestrator   │
-│  File Explorer      │                                   │  (one file at a time) │
-│  Code Viewer        │                                   │                       │
-│  Approval Center    │                                   │  SecureFlow Firewall  │
-│  Settings           │                                   │  (allow/block/pending)│
-│  Tool Permissions   │                                   │                       │
-│  Audit Log          │                                   │  LLM Provider Layer   │
-└─────────────────────┘                                   │   └─ Ollama (v1)      │
-                                                          └──────────┬────────────┘
-                                                                     │
-                                                          ┌──────────▼────────────┐
-                                                          │   Local Workspace     │
-                                                          │   (sandboxed folder)  │
-                                                          └───────────────────────┘
-```
-
-See [`SYSTEM_DESIGN.md`](./SYSTEM_DESIGN.md) for the full design: data
-models, API contracts, the agent loop step-by-step, and file layout.
-
----
-
-## Requirements
-
-- Python 3.10+
-- Node 18+
-- [Ollama](https://ollama.com) running locally with at least one model
-  pulled (e.g. `ollama pull qwen2.5:7b`)
-
----
-
-## Install
-
+### 1. Backend Setup
 ```bash
-# Backend
 cd backend
+python -m venv venv
+source venv/bin/activate  # Or `venv\Scripts\activate` on Windows
 pip install -r requirements.txt
-
-# Frontend
-cd ../frontend
-npm install
-```
-
-## Run (two terminals)
-
-```bash
-# Terminal 1 — Backend
-cd backend
 uvicorn main:app --reload --port 8000
+```
 
-# Terminal 2 — Frontend
+### 2. Frontend Setup
+```bash
 cd frontend
-npm run dev
-# → open http://localhost:5173
+pnpm install
+pnpm dev
 ```
 
-The backend serves the API + WebSocket on `:8000`. The frontend dev server
-proxies API calls to it. No other setup is required — Ollama URL, model,
-workspace path, and tool rules are all configured from the **Settings**
-and **Tool Permissions** tabs after you open the app.
+### 3. Requirements
+- You must have [Ollama](https://ollama.ai/) installed and running locally on `http://localhost:11434`.
+- Pull your preferred model (e.g., `ollama pull qwen2.5:3b`).
 
----
+## Keyboard Shortcuts
 
-## Using it
+| Shortcut | Action |
+|----------|--------|
+| `Cmd/Ctrl + K` | Open Workspace Search (Command Palette) |
+| `Cmd/Ctrl + B` | Toggle Sidebar |
+| `Cmd/Ctrl + L` | Focus Chat Composer |
+| `Cmd/Ctrl + Shift + E` | Navigate to Workspace Tab |
+| `Cmd/Ctrl + /` | Show Shortcuts |
 
-1. **Settings tab** — set your Ollama URL (default `http://localhost:11434`),
-   pick a model from the dropdown (populated live from Ollama's
-   `/api/tags`), set the workspace folder name, and optionally edit the
-   agent's system prompt.
-2. **Tool Permissions tab** — set `read_file` / `write_file` / `delete_file`
-   to `allow`, `block`, or `pending`. `pending` is what makes an action show
-   up in the Approval Center.
-3. **Chat tab** — describe the coding task, e.g. "Build a simple Flask todo
-   API with in-memory storage." The agent will:
-   - read whatever's already in the workspace,
-   - decide the single next file to write,
-   - generate that file's content,
-   - submit it to SecureFlow,
-   - wait for you to approve or reject it in the **Approval Center** (or
-     auto-proceed if the rule is `allow`),
-   - move to the next file, repeating until it decides the task is done.
-4. **File Explorer / Code Viewer** — browse the workspace tree and view any
-   file's current content as the agent (or you) writes it.
-5. **Audit Log** — every check, decision, and write is recorded with a
-   timestamp, in order, permanently (until you clear it).
+## Future Roadmap
 
----
+- Light theme support.
+- Multi-agent collaboration workflows.
+- Extensible tool plugin system.
+- Terminal integration for running tests and commands.
 
-## LLM Providers
+## License
 
-v1 ships with **Ollama only**, selected and configured entirely from the
-Settings tab. The backend talks to Ollama through a small provider
-interface (`llm/base.py`) so that adding Anthropic, OpenAI, or Gemini later
-means writing one new provider file and registering it — the agent
-orchestrator and the rest of the app never change.
-
----
-
-## Project layout
-
-```
-secureflow/
-├── README.md
-├── SYSTEM_DESIGN.md
-├── backend/
-│   ├── main.py
-│   ├── config.py
-│   ├── state.py
-│   ├── llm/
-│   ├── agent/
-│   ├── firewall/
-│   ├── routers/
-│   ├── ws.py
-│   └── storage/
-│       └── data.json
-└── frontend/
-    └── src/
-        ├── App.jsx
-        ├── api/
-        ├── pages/
-        └── components/
-```
+MIT License
